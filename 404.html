@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base href="/formulamaster/">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="수식마스터 - 숫자 공을 넣어 보며 기계 속 숨은 식을 알아내는 추리 게임. 혼자 하기, 대결, 오늘의 기계 순위.">
+  <meta name="theme-color" content="#0E1830">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="수식마스터">
+  <meta property="og:title" content="수식마스터">
+  <meta property="og:description" content="숫자 공을 넣어 보며 기계 속 숨은 식을 알아내요!">
+  <meta property="og:image" content="icons/Icon-512.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <title>수식마스터</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+    body { background: radial-gradient(circle at 50% 35%, #22355C, #0E1830 60%, #070D1A); }
+    #fm-loading { position: fixed; inset: 0; display: flex; justify-content: center; transition: opacity .45s; font-family: sans-serif; }
+    #fm-loading .art { position: relative; height: 100%; width: min(100%, 62vh); background: #0E1830 url(loading.jpg?v=card2) center / cover no-repeat;
+      box-shadow: 0 0 40px #000a; overflow: hidden; }
+    #fm-loading .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#070D1A55, #070D1A22 40%, #070D1Acc); }
+    #fm-loading .gears { display: none; position: absolute; left: 50%; top: 30%; width: 200px; height: 150px; transform: translate(-50%, -50%); z-index: 1; }
+    #fm-loading svg { position: absolute; }
+    #fm-loading .g1 { left: 0; top: 20px; width: 110px; animation: fm-spin 4s linear infinite; }
+    #fm-loading .g2 { left: 98px; top: 0; width: 76px; animation: fm-spin 2.8s linear infinite reverse; }
+    #fm-loading .g3 { left: 112px; top: 78px; width: 58px; animation: fm-spin 2.2s linear infinite; }
+    #fm-loading .title { position: absolute; left: 0; right: 0; top: 47%; text-align: center; color: #F7ECD4; font-weight: 900; z-index: 1;
+      font-size: min(11vw, 6.4vh); letter-spacing: 3px; text-shadow: 0 4px 0 #C25A00, 0 7px 16px #000; }
+    #fm-loading .bar { position: absolute; left: 18%; right: 18%; bottom: 9%; height: 16px; border-radius: 10px; background: #070D1A; z-index: 1;
+      border: 2px solid #D4A84B; overflow: hidden; }
+    #fm-loading .bar i { position: absolute; top: 0; bottom: 0; left: 0; width: 0%; background: linear-gradient(90deg, #C25A00, #FF8A1F, #FFB45E);
+      transition: width .3s; }
+    #fm-loading .msg { position: absolute; left: 0; right: 0; bottom: calc(9% + 26px); text-align: center; color: #F6DC94; font-weight: 800; z-index: 1;
+      font-size: 15px; text-shadow: 0 2px 4px #000; }
+    @keyframes fm-spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="fm-loading"><div class="art">
+    <div class="gears">
+      <svg class="g1" viewBox="-50 -50 100 100"><use href="#gear" fill="#D4A84B" stroke="#7D5A1C"/></svg>
+      <svg class="g2" viewBox="-50 -50 100 100"><use href="#gear" fill="#C4703E" stroke="#7A3A1C"/></svg>
+      <svg class="g3" viewBox="-50 -50 100 100"><use href="#gear" fill="#F6DC94" stroke="#7D5A1C"/></svg>
+    </div>
+    <div class="title">수식마스터</div>
+    <div class="msg" id="fm-msg">기계를 깨우는 중… 0%</div>
+    <div class="bar"><i id="fm-bar"></i></div>
+  </div></div>
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <g id="gear" stroke-width="3">
+        <path d="M-6,-48 L6,-48 L8,-38 L17,-35 L25,-43 L34,-35 L27,-26 L33,-17 L44,-17 L46,-6 L36,-2 L36,8 L46,13 L42,23 L32,21 L26,30 L32,39 L23,46 L16,37 L6,40 L4,48 L-6,48 L-8,38 L-17,35 L-25,43 L-34,35 L-27,26 L-33,17 L-44,17 L-46,6 L-36,2 L-36,-8 L-46,-13 L-42,-23 L-32,-21 L-26,-30 L-32,-39 L-23,-46 L-16,-37 L-6,-40 Z"/>
+        <circle r="10" fill="#0E1830"/>
+      </g>
+    </defs>
+  </svg>
+  <script>
+    // 첫 화면이 그려지면 로딩 그림을 치운다. 그 전까지는 앱 파일을 받는 진행률을 어림해 보여 준다.
+    (function () {
+      var p = 0, bar = document.getElementById('fm-bar'), msg = document.getElementById('fm-msg');
+      var t = setInterval(function () {
+        p += (92 - p) * 0.06;
+        bar.style.width = p.toFixed(0) + '%';
+        msg.textContent = '기계를 깨우는 중… ' + p.toFixed(0) + '%';
+      }, 120);
+      window.addEventListener('flutter-first-frame', function () {
+        clearInterval(t);
+        var el = document.getElementById('fm-loading');
+        if (el) { el.style.opacity = '0'; setTimeout(function () { el.remove(); }, 450); }
+      });
+    })();
+  </script>
+  <!-- 접속 카운터 (통계: VisitStats). GitHub Pages 주소에서 열렸을 때만 센다. -->
+  <script>
+    (function () {
+      try {
+        if (!/\.github\.io$/.test(location.hostname)) return;
+        var APP = 'formulamaster';
+        var today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+        var isNew = false;
+        try {
+          var k = 'vc_day_' + APP;
+          if (localStorage.getItem(k) !== today) { localStorage.setItem(k, today); isNew = true; }
+        } catch (e) {}
+        var src = /; wv\)/.test(navigator.userAgent) ? 'apk' : 'web';
+        fetch('https://fderhgftwfsbaumlkxxe.supabase.co/rest/v1/rpc/track_visit', {
+          method: 'POST', keepalive: true,
+          headers: { 'apikey': 'sb_publishable_CegmHgYuVKWcXKoV54fiKg_ylq3F2xL', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_app: APP, p_src: src, p_new: isNew })
+        }).catch(function () {});
+      } catch (e) {}
+    })();
+  </script>
+  <script>
+    // 업데이트 직후 예전 flutter_bootstrap.js 가 캐시에서 나오지 않게 빌드마다 바뀌는 값을 붙인다
+    (function () {
+      var s = document.createElement('script');
+      s.src = 'flutter_bootstrap.js?v=' + "3733072021" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */;
+      s.async = true;
+      document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>
